@@ -68,28 +68,42 @@ CMD ["python", "app.py"]
 
 ## ⚡ Task 3: `CMD` vs `ENTRYPOINT`
 
-### 1. Testing `CMD` Behavior
+### 1. Testing `CMD` Behavior (Full Override)
 ```dockerfile
-FROM alpine:latest
-CMD ["echo", "hello"]
+FROM ubuntu:latest
+CMD ["echo", "hello testing env"]
 ```
-* `docker run cmd-demo` → Prints: `hello`
-* `docker run cmd-demo echo "custom message"` → **Overrides** `CMD` completely and prints: `custom message`
+* `docker run understand:stage1` → Prints default message: `hello testing env`
+* `docker run understand:stage1 hello` → **Fails with error:** `exec: "hello": executable file not found in $PATH` (Because passing `hello` completely replaces the entire `["echo", "hello testing env"]` instruction, and `hello` is not a valid Linux binary).
+* `docker run understand:stage1 echo "hello from testing"` → **Overrides** the default `CMD` and prints: `hello from testing`
+* `docker run understand:stage1 date` → Replaces the command with `date` and prints the current container date/time.
 
-### 2. Testing `ENTRYPOINT` Behavior
+### 2. Testing `ENTRYPOINT` Behavior (Argument Appending)
 ```dockerfile
-FROM alpine:latest
+FROM ubuntu:latest
 ENTRYPOINT ["echo"]
 ```
-* `docker run entry-demo` → Prints an empty line
-* `docker run entry-demo "hello world"` → **Appends** arguments to `ENTRYPOINT` and prints: `hello world`
+* `docker run understand:stage1` → Prints an empty line (runs `echo` with no arguments).
+* `docker run understand:stage1 hello i am ubuntu` → **Appends** the CLI arguments to `ENTRYPOINT` (`echo hello i am ubuntu`) and prints: `hello i am ubuntu`.
 
-### 3. When to Use Which? (Notes)
-* **Use `CMD`** when you want to provide default commands or parameters that a user can easily override at runtime (`docker run <image> <new-command>`).
-* **Use `ENTRYPOINT`** when you want the container to behave like a dedicated executable tool (e.g., `curl`, `nginx`, or a custom CLI) where arguments passed in `docker run` are appended rather than replacing the main executable.
-* **Best Practice Together:** Use `ENTRYPOINT` for the fixed executable and `CMD` for default flags (e.g., `ENTRYPOINT ["nginx"]` and `CMD ["-g", "daemon off;"]`).
+### 3. When to Use Which? (Key Takeaway)
+* **Use `CMD`** when you want to set a default command or arguments that users can **completely replace/override** at runtime (`docker run <image> <new-command>`).
+* **Use `ENTRYPOINT`** when you want the container to act like a **fixed executable** where anything passed after the image name in `docker run` is treated as an argument appended to that executable.
+* **Best Practice Together:** Combine both—put the fixed executable in `ENTRYPOINT` and default flags in `CMD` (e.g., `ENTRYPOINT ["nginx"]` and `CMD ["-g", "daemon off;"]`).
+
+### 🎯 Interview Questions on `CMD` vs `ENTRYPOINT`
+
+* **Q1. What happens if you pass arguments during `docker run` when an image uses `CMD` vs `ENTRYPOINT`?**
+  * **Answer:** With **`CMD`**, passing arguments at `docker run` completely **replaces** the entire `CMD` instruction (so you must include the executable name, like `docker run my-image echo "hi"`). With **`ENTRYPOINT`**, the executable remains fixed and any arguments passed at `docker run` are **appended** to it.
+
+* **Q2. Can we override an `ENTRYPOINT` at runtime if needed?**
+  * **Answer:** Yes, by explicitly using the `--entrypoint` flag during `docker run` (for example: `docker run --entrypoint /bin/bash my-image`).
+
+* **Q3. Why do Dockerfiles often use both `ENTRYPOINT` and `CMD` together?**
+  * **Answer:** Using them together gives the best of both worlds—`ENTRYPOINT` defines the fixed main executable (e.g., `ENTRYPOINT ["python3", "app.py"]`), while `CMD` provides default flags or arguments (e.g., `CMD ["--port", "8080"]`) that can still be easily overridden at runtime without retyping the main command.
 
 ---
+
 
 ## 🌐 Task 4: Build a Simple Web App Image
 

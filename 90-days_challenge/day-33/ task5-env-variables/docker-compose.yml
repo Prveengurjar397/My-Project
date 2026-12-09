@@ -1,0 +1,35 @@
+version: "3.8"
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: wpdata
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASS}
+    volumes:
+      - db_wpdata:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:latest
+    container_name: wordpress-app
+    ports:
+      - "${APP_PORT}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${DB_PASS}
+      WORDPRESS_DB_NAME: ${DB_NAME}
+    depends_on:
+      - db
+
+volumes:
+  db_wpdata:
+
+# --- TESTING STEPS ---
+# 1. Copy sample env:           cp .env.example .env
+# 2. Verify variable injection: docker-compose config
+# 3. Launch stack:              docker-compose up -d
+# 4. Inspect env in container:  docker exec wpdata env | grep MYSQL

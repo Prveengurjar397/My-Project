@@ -1,0 +1,14 @@
+version: "3.8"
+
+services:
+  web:
+    image: nginx:alpine
+    container_name: my-nginx-compose
+    ports:
+      - "8080:80"
+
+# --- TESTING STEPS ---
+# 1. Start in detached mode:   docker-compose up -d
+# 2. Check container status:   docker-compose ps
+# 3. Verify HTTP response:     curl -I http://localhost:8080
+# 4. Stop & remove container:  docker-compose down

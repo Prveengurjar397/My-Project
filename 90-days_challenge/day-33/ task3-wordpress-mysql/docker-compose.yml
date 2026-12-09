@@ -1,0 +1,37 @@
+version: "3.8"
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: wpdata
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wpuser
+      MYSQL_PASSWORD: wppassword
+    volumes:
+      - db_wpdata:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:latest
+    container_name: wordpress-app
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wpuser
+      WORDPRESS_DB_PASSWORD: wppassword
+      WORDPRESS_DB_NAME: wordpress
+    depends_on:
+      - db
+
+volumes:
+  db_wpdata:
+
+# --- TESTING & PERSISTENCE VERIFICATION STEPS ---
+# 1. Start stack:               docker-compose up -d
+# 2. Check both services Up:    docker-compose ps
+# 3. Open browser on port 8080 & complete WordPress setup wizard
+# 4. Destroy containers:        docker-compose down
+# 5. Restart stack:             docker-compose up -d
+# 6. Refresh browser -> Your WordPress site & login data persist via 'db_wpdata'!
